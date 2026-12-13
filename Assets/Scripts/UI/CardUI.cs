@@ -2,27 +2,35 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+[RequireComponent(typeof(Button))]
 public class CardUI : MonoBehaviour
 {
-    [SerializeField] private CardData cardData;
-    [SerializeField] private CombatManager combatManager;
+    private CardData cardData;
+    private CombatManager combatManager;
 
     [Header("UI References")]
     [SerializeField] private TMP_Text nameText;
     [SerializeField] private TMP_Text costText;
     [SerializeField] private TMP_Text descriptionText;
     [SerializeField] private TMP_Text ownerText;
-    [SerializeField] private Image artworkImage;
+    private Image artworkImage;
 
     private Button cardButton;
 
     private void Awake()
     {
         cardButton = GetComponent<Button>();
+        cardButton.interactable = false;
+
+         artworkImage = transform.Find("Artwork")
+            .GetComponent<Image>();
     }
 
-    private void Start()
+    public void Initialize(CardData data, CombatManager manager)
     {
+        cardData = data;
+        combatManager = manager;
+
         RefreshCard();
     }
 
@@ -30,16 +38,11 @@ public class CardUI : MonoBehaviour
     {
         cardButton.interactable =
             combatManager != null &&
+            cardData != null &&
             combatManager.CanPlayCard(cardData);
     }
 
-    public void SetCard(CardData data)
-    {
-        cardData = data;
-        RefreshCard();
-    }
-
-    public void RefreshCard()
+    private void RefreshCard()
     {
         if (cardData == null)
             return;
@@ -54,7 +57,7 @@ public class CardUI : MonoBehaviour
 
     public void OnCardClicked()
     {
-        if (combatManager != null)
+        if (combatManager != null && cardData != null)
         {
             combatManager.PlayCard(cardData);
         }
