@@ -1,0 +1,17 @@
+fileFormatVersion: 2
+guid: ebeb258ec8cf9d847930448c20813167
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - cardData: {fileID: 11400000, guid: 555740a8c3023e84aa83715a78b0aa19, type: 2}
+  - nameText: {instanceID: 0}
+  - costText: {instanceID: 0}
+  - descriptionText: {instanceID: 0}
+  - ownerText: {instanceID: 0}
+  - artworkImage: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
