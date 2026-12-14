@@ -7,13 +7,14 @@ public class Character : MonoBehaviour
 
     private int currentHealth;
     private int currentBlock;
+    private int currentEnergy;
 
     public CharacterData Data => characterData;
 
     public string CharacterName => characterData.CharacterName;
     public int MaxHealth => characterData.MaxHealth;
     public int MaxEnergy => characterData.MaxEnergy;
-
+    
     public int InitiativeModifier =>
         characterData.InitiativeModifier;
 
@@ -21,6 +22,7 @@ public class Character : MonoBehaviour
 
     public int CurrentHealth => currentHealth;
     public int CurrentBlock => currentBlock;
+    public int CurrentEnergy => currentEnergy;
 
     private void Awake()
     {
@@ -36,6 +38,46 @@ public class Character : MonoBehaviour
 
         currentHealth = MaxHealth;
         currentBlock = 0;
+        currentEnergy = 0;
+    }
+
+    public void StartTurn()
+    {
+        ClearBlock();
+        RestoreEnergy();
+
+        Debug.Log(
+            CharacterName + " started its turn."
+        );
+    }
+
+    public void RestoreEnergy()
+    {
+        currentEnergy = MaxEnergy;
+
+        Debug.Log(
+            CharacterName + " Energy: " + currentEnergy
+        );
+    }
+
+    public bool HasEnoughEnergy(int amount)
+    {
+        return amount >= 0 &&
+               currentEnergy >= amount;
+    }
+
+    public bool SpendEnergy(int amount)
+    {
+        if (IsDead() || !HasEnoughEnergy(amount))
+            return false;
+
+        currentEnergy -= amount;
+
+        Debug.Log(
+            CharacterName + " Energy: " + currentEnergy
+        );
+
+        return true;
     }
 
     public void TakeDamage(int damage)

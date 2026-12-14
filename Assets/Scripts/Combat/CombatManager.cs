@@ -1,62 +1,145 @@
+using System.Collections;
 using UnityEngine;
 
 public class CombatManager : MonoBehaviour
 {
-    [Header("Turn System")]
-    [SerializeField] private TurnManager turnManager;
+    [Header("Parties")]
     [SerializeField] private Character[] playerParty;
     [SerializeField] private Character[] enemyParty;
 
-    [Header("Heroes")]
+    [Header("Player Characters")]
     [SerializeField] private Character warrior;
     [SerializeField] private Character cleric;
 
-    [Header("Energy")]
-    [SerializeField] private int maxEnergy = 3;
+    [Header("Turn System")]
+    [SerializeField] private TurnManager turnManager;
 
-    private int currentEnergy;
-    private int turnNumber;
+    [Header("Combat Settings")]
+    [Min(0)]
+    [SerializeField] private int enemyDamage = 5;
+
+    [Min(0f)]
+    [SerializeField] private float enemyActionDelay = 1f;
+
     private CombatState currentState;
 
     public CombatState CurrentState => currentState;
-    public int CurrentEnergy => currentEnergy;
-    public int MaxEnergy => maxEnergy;
-    public int TurnNumber => turnNumber;
+
+    public Character ActiveCharacter =>
+        turnManager.CurrentCharacter;
+
+    public int CurrentEnergy =>
+        ActiveCharacter != null
+            ? ActiveCharacter.CurrentEnergy
+            : 0;
+
+    public int MaxEnergy =>
+        ActiveCharacter != null
+            ? ActiveCharacter.MaxEnergy
+            : 0;
+
+    public int CurrentRound =>
+        turnManager.CurrentRound;
+
+    public int TurnNumber => CurrentRound;
 
     private void Start()
     {
         StartBattle();
     }
 
+    // BATTLE INITIALIZATION
+
     private void StartBattle()
     {
-        turnNumber = 0;
+        SetState(CombatState.Start);
+
+        turnManager.Initialize(
+            playerParty,
+            enemyParty
+        );
+
+        if (!CheckBattleEnd())
+            StartCoroutine(ProcessNextTurn());
+    }
+
+    // TURN SYSTEM
+
+    private IEnumerator ProcessNextTurn()
+    {
+        while (!CheckBattleEnd())
+        {
+            if (!turnManager.AdvanceTurn())
+                yield break;
+
+            Character character = ActiveCharacter;
+
+            character.StartTurn();
+
+            if (character.IsEnemy)
+            {
+                SetState(CombatState.EnemyTurn);
+
+                yield return new WaitForSeconds(
+                    enemyActionDelay
+                );
+
+                ExecuteEnemyTurn(character);
+
+                if (CheckBattleEnd())
+                    yield break;
+            }
+            else
+            {
+                SetState(CombatState.PlayerTurn);
+
+                Debug.Log(
+                    "Player Turn: " +
+                    character.CharacterName
+                );
+
+                yield break;
+            }
+        }
+    }
+
+    public void EndPlayerTurn()
+    {
+        if (currentState != CombatState.PlayerTurn)
+            return;
+
+        Debug.Log(
+            "Turn ended: " +
+            ActiveCharacter.CharacterName
+        );
 
         SetState(CombatState.Start);
 
-        turnManager.Initialize(playerParty, enemyParty);
-
-        turnManager.AdvanceTurn();
-
-        StartPlayerTurn();
+        StartCoroutine(ProcessNextTurn());
     }
 
-    private void StartPlayerTurn()
+    // ENEMY ACTIONS
+
+    private void ExecuteEnemyTurn(Character enemy)
     {
-        turnNumber++;
-        currentEnergy = maxEnergy;
+        if (enemy == null || enemy.IsDead())
+            return;
 
-        foreach (Character character in playerParty)
-        {
-            if (character != null)
-                character.ClearBlock();
-        }
+        Character target = GetFirstAlive(playerParty);
 
-        SetState(CombatState.PlayerTurn);
+        if (target == null)
+            return;
 
-        Debug.Log("Turn: " + turnNumber);
-        Debug.Log("Energy: " + currentEnergy);
+        target.TakeDamage(enemyDamage);
+
+        Debug.Log(
+            enemy.CharacterName +
+            " attacked " +
+            target.CharacterName
+        );
     }
+
+    // CARD VALIDATION
 
     public bool CanPlayCard(CardData card)
     {
@@ -66,56 +149,36 @@ public class CombatManager : MonoBehaviour
         if (currentState != CombatState.PlayerTurn)
             return false;
 
-        if (currentEnergy < card.EnergyCost)
+        Character active = ActiveCharacter;
+
+        if (active == null || active.IsDead())
             return false;
 
         Character owner = GetCardOwner(card.Owner);
 
-        if (owner == null || owner.IsDead())
+        if (owner == null || owner != active)
+            return false;
+
+        if (!active.HasEnoughEnergy(card.EnergyCost))
             return false;
 
         return GetCardTarget(card) != null;
     }
 
-    private Character GetCardTarget(CardData card)
-    {
-        switch (card.Effect)
-        {
-            case CardEffect.DealDamage:
-                return GetFirstAlive(enemyParty);
-
-            case CardEffect.Heal:
-                foreach (Character character in playerParty)
-                {
-                    if (character != null &&
-                        !character.IsDead() &&
-                        character.CurrentHealth < character.MaxHealth)
-                    {
-                        return character;
-                    }
-                }
-
-                return null;
-
-            case CardEffect.Block:
-                if (card.Owner == CardOwner.Warrior)
-                    return GetCardOwner(card.Owner);
-
-                return GetFirstAlive(playerParty);
-
-            default:
-                return null;
-        }
-    }
+    // CARD EXECUTION
 
     public void PlayCard(CardData card)
     {
         if (!CanPlayCard(card))
-        return;
+            return;
 
+        Character active = ActiveCharacter;
         Character target = GetCardTarget(card);
 
         if (target == null)
+            return;
+
+        if (!active.SpendEnergy(card.EnergyCost))
             return;
 
         switch (card.Effect)
@@ -131,18 +194,53 @@ public class CombatManager : MonoBehaviour
             case CardEffect.Block:
                 target.AddBlock(card.EffectValue);
                 break;
-
-            default:
-                return;
         }
 
-        currentEnergy -= card.EnergyCost;
+        Debug.Log(
+            active.CharacterName +
+            " played " +
+            card.CardName
+        );
 
-        Debug.Log("Played card: " + card.CardName);
-        Debug.Log("Target: " + target.CharacterName);
-        Debug.Log("Energy: " + currentEnergy);
+        Debug.Log(
+            "Target: " + target.CharacterName
+        );
 
         CheckBattleEnd();
+    }
+
+    // CARD TARGETING
+
+    private Character GetCardTarget(CardData card)
+    {
+        switch (card.Effect)
+        {
+            case CardEffect.DealDamage:
+                return GetFirstAlive(enemyParty);
+
+            case CardEffect.Heal:
+                foreach (Character character in playerParty)
+                {
+                    if (character != null &&
+                        !character.IsDead() &&
+                        character.CurrentHealth <
+                        character.MaxHealth)
+                    {
+                        return character;
+                    }
+                }
+
+                return null;
+
+            case CardEffect.Block:
+                if (card.Owner == CardOwner.Warrior)
+                    return ActiveCharacter;
+
+                return GetFirstAlive(playerParty);
+
+            default:
+                return null;
+        }
     }
 
     private Character GetCardOwner(CardOwner owner)
@@ -160,39 +258,7 @@ public class CombatManager : MonoBehaviour
         }
     }
 
-    public void EndPlayerTurn()
-    {
-        if (currentState != CombatState.PlayerTurn)
-            return;
-
-        StartEnemyTurn();
-    }
-
-    private void StartEnemyTurn()
-    {
-        SetState(CombatState.EnemyTurn);
-
-        foreach (Character enemy in enemyParty)
-        {
-            if (enemy == null || enemy.IsDead())
-                continue;
-
-            Character target = GetFirstAlive(playerParty);
-
-            if (target == null)
-                break;
-
-            target.TakeDamage(5);
-
-            Debug.Log(enemy.CharacterName +
-                " attacked " + target.CharacterName);
-        }
-
-        if (!CheckBattleEnd())
-        {
-            StartPlayerTurn();
-        }
-    }
+    // CHARACTER UTILITIES
 
     private Character GetFirstAlive(Character[] party)
     {
@@ -204,6 +270,8 @@ public class CombatManager : MonoBehaviour
 
         return null;
     }
+
+    // BATTLE STATES
 
     private bool CheckBattleEnd()
     {
@@ -226,6 +294,8 @@ public class CombatManager : MonoBehaviour
     {
         currentState = newState;
 
-        Debug.Log("Combat State: " + currentState);
+        Debug.Log(
+            "Combat State: " + currentState
+        );
     }
 }
