@@ -106,36 +106,36 @@ public class CombatManager : MonoBehaviour
         if (!CanPlayCard(card))
         return;
 
-    Character target = GetCardTarget(card);
+        Character target = GetCardTarget(card);
 
-    if (target == null)
-        return;
-
-    switch (card.Effect)
-    {
-        case CardEffect.DealDamage:
-            target.TakeDamage(card.EffectValue);
-            break;
-
-        case CardEffect.Heal:
-            target.Heal(card.EffectValue);
-            break;
-
-        case CardEffect.Block:
-            target.AddBlock(card.EffectValue);
-            break;
-
-        default:
+        if (target == null)
             return;
-    }
 
-    currentEnergy -= card.EnergyCost;
+        switch (card.Effect)
+        {
+            case CardEffect.DealDamage:
+                target.TakeDamage(card.EffectValue);
+                break;
 
-    Debug.Log("Played card: " + card.CardName);
-    Debug.Log("Target: " + target.CharacterName);
-    Debug.Log("Energy: " + currentEnergy);
+            case CardEffect.Heal:
+                target.Heal(card.EffectValue);
+                break;
 
-    CheckBattleEnd();
+            case CardEffect.Block:
+                target.AddBlock(card.EffectValue);
+                break;
+
+            default:
+                return;
+        }
+
+        currentEnergy -= card.EnergyCost;
+
+        Debug.Log("Played card: " + card.CardName);
+        Debug.Log("Target: " + target.CharacterName);
+        Debug.Log("Energy: " + currentEnergy);
+
+        CheckBattleEnd();
     }
 
     private Character GetCardOwner(CardOwner owner)
