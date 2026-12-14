@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class CombatManager : MonoBehaviour
 {
+    [Header("Turn System")]
+    [SerializeField] private TurnManager turnManager;
     [SerializeField] private Character[] playerParty;
     [SerializeField] private Character[] enemyParty;
 
@@ -26,11 +28,16 @@ public class CombatManager : MonoBehaviour
         StartBattle();
     }
 
-    public void StartBattle()
+    private void StartBattle()
     {
         turnNumber = 0;
 
         SetState(CombatState.Start);
+
+        turnManager.Initialize(playerParty, enemyParty);
+
+        turnManager.AdvanceTurn();
+
         StartPlayerTurn();
     }
 

@@ -335,8 +335,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eed5a066f7f009841aab651d119d7bd2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Character
-  characterName: Warrior
-  maxHealth: 30
+  characterData: {fileID: 11400000, guid: 11b49b68276d7f14a8b52c6951f6ae2a, type: 2}
 --- !u!1001 &220554402
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -491,6 +490,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f82b7c7df0857e24a9b7c4b15e665379, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatManager
+  turnManager: {fileID: 1566799648}
   playerParty:
   - {fileID: 1562146550}
   - {fileID: 181907306}
@@ -1288,8 +1288,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eed5a066f7f009841aab651d119d7bd2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Character
-  characterName: Enemy
-  maxHealth: 15
+  characterData: {fileID: 11400000, guid: 6bc75ea60c0cd73498300d0a86f63a7f, type: 2}
 --- !u!1 &983982247
 GameObject:
   m_ObjectHideFlags: 0
@@ -1766,8 +1765,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eed5a066f7f009841aab651d119d7bd2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Character
-  characterName: Cleric
-  maxHealth: 20
+  characterData: {fileID: 11400000, guid: ee6234af520ef1947ac6331d6e01a8e8, type: 2}
+--- !u!1 &1566799646
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1566799647}
+  - component: {fileID: 1566799648}
+  m_Layer: 0
+  m_Name: TurnManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1566799647
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1566799646}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1566799648
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1566799646}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65e2bd2314dc9d74dbe75c97adfd3fae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TurnManager
 --- !u!1 &1636203878
 GameObject:
   m_ObjectHideFlags: 0
@@ -1874,8 +1916,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eed5a066f7f009841aab651d119d7bd2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Character
-  characterName: Enemy
-  maxHealth: 15
+  characterData: {fileID: 11400000, guid: 62528dbd38e236f4598b0b8dd4e49a8e, type: 2}
 --- !u!1 &1786319443
 GameObject:
   m_ObjectHideFlags: 0
@@ -2208,3 +2249,4 @@ SceneRoots:
   - {fileID: 983982251}
   - {fileID: 798704816}
   - {fileID: 2138536043}
+  - {fileID: 1566799647}
