@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bcee74bc1753f044d90fc64d6206fa18, type: 3}
+  m_Name: ClericData
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  characterName: Cleric
+  isEnemy: 0
+  characterSprite: {fileID: 0}
+  maxHealth: 20
+  maxEnergy: 3
+  initiativeModifier: 1
+  startingCards:
+  - {fileID: 11400000, guid: 5a89942643b1cce4c816890a672991f9, type: 2}
+  - {fileID: 11400000, guid: 1ca18790552d04841b05b462b97f078f, type: 2}
+  - {fileID: 11400000, guid: 6fae16aa6e6384c409387c6e5b1db67e, type: 2}

@@ -2,20 +2,39 @@ using UnityEngine;
 
 public class Character : MonoBehaviour
 {
-    [SerializeField] private string characterName;
-    [SerializeField] private int maxHealth = 20;
+    [Header("Character Configuration")]
+    [SerializeField] private CharacterData characterData;
 
     private int currentHealth;
     private int currentBlock;
 
-    public string CharacterName => characterName;
-    public int MaxHealth => maxHealth;
+    public CharacterData Data => characterData;
+
+    public string CharacterName => characterData.CharacterName;
+    public int MaxHealth => characterData.MaxHealth;
+    public int MaxEnergy => characterData.MaxEnergy;
+
+    public int InitiativeModifier =>
+        characterData.InitiativeModifier;
+
+    public bool IsEnemy => characterData.IsEnemy;
+
     public int CurrentHealth => currentHealth;
     public int CurrentBlock => currentBlock;
 
     private void Awake()
     {
-        currentHealth = maxHealth;
+        if (characterData == null)
+        {
+            Debug.LogError(
+                "Missing CharacterData: " + gameObject.name,
+                this
+            );
+
+            return;
+        }
+
+        currentHealth = MaxHealth;
         currentBlock = 0;
     }
 
@@ -24,15 +43,19 @@ public class Character : MonoBehaviour
         if (damage <= 0 || IsDead())
             return;
 
-        int absorbedDamage = Mathf.Min(currentBlock, damage);
+        int absorbedDamage = Mathf.Min(
+            currentBlock, damage
+        );
 
         currentBlock -= absorbedDamage;
         damage -= absorbedDamage;
 
-        currentHealth = Mathf.Max(0, currentHealth - damage);
+        currentHealth = Mathf.Max(
+            0, currentHealth - damage
+        );
 
-        Debug.Log(characterName + " HP: " + currentHealth);
-        Debug.Log(characterName + " Block: " + currentBlock);
+        Debug.Log(CharacterName + " HP: " + currentHealth);
+        Debug.Log(CharacterName + " Block: " + currentBlock);
     }
 
     public void Heal(int amount)
@@ -41,10 +64,10 @@ public class Character : MonoBehaviour
             return;
 
         currentHealth = Mathf.Min(
-            maxHealth, currentHealth + amount
+            MaxHealth, currentHealth + amount
         );
 
-        Debug.Log(characterName + " HP: " + currentHealth);
+        Debug.Log(CharacterName + " HP: " + currentHealth);
     }
 
     public void AddBlock(int amount)
@@ -54,7 +77,7 @@ public class Character : MonoBehaviour
 
         currentBlock += amount;
 
-        Debug.Log(characterName + " Block: " + currentBlock);
+        Debug.Log(CharacterName + " Block: " + currentBlock);
     }
 
     public void ClearBlock()
