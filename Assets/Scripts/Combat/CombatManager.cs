@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class CombatManager : MonoBehaviour
@@ -120,12 +121,12 @@ public class CombatManager : MonoBehaviour
 
     // ENEMY ACTIONS
 
-    private void ExecuteEnemyTurn(Character enemy)
+   private void ExecuteEnemyTurn(Character enemy)
     {
         if (enemy == null || enemy.IsDead())
             return;
 
-        Character target = GetFirstAlive(playerParty);
+        Character target = GetRandomAlive(playerParty);
 
         if (target == null)
             return;
@@ -138,6 +139,29 @@ public class CombatManager : MonoBehaviour
             target.CharacterName
         );
     }
+
+    private Character GetRandomAlive(Character[] party)
+{
+    List<Character> aliveCharacters =
+        new List<Character>();
+
+    foreach (Character character in party)
+    {
+        if (character != null && !character.IsDead())
+        {
+            aliveCharacters.Add(character);
+        }
+    }
+
+    if (aliveCharacters.Count == 0)
+        return null;
+
+    int randomIndex = Random.Range(
+        0, aliveCharacters.Count
+    );
+
+    return aliveCharacters[randomIndex];
+}
 
     // CARD VALIDATION
 
