@@ -40,7 +40,9 @@ public class Character : MonoBehaviour
         if (amount <= 0 || IsDead())
             return;
 
-        currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
+        currentHealth = Mathf.Min(
+            maxHealth, currentHealth + amount
+        );
 
         Debug.Log(characterName + " HP: " + currentHealth);
     }

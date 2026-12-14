@@ -1067,8 +1067,11 @@ MonoBehaviour:
   combatManager: {fileID: 303928333}
   testCards:
   - {fileID: 11400000, guid: 555740a8c3023e84aa83715a78b0aa19, type: 2}
-  - {fileID: 11400000, guid: 555740a8c3023e84aa83715a78b0aa19, type: 2}
-  - {fileID: 11400000, guid: 555740a8c3023e84aa83715a78b0aa19, type: 2}
+  - {fileID: 11400000, guid: 954467263de7f11459a4cdacef591da0, type: 2}
+  - {fileID: 11400000, guid: ac82ff0461b9fd944b0b72b45aee3621, type: 2}
+  - {fileID: 11400000, guid: 6fae16aa6e6384c409387c6e5b1db67e, type: 2}
+  - {fileID: 11400000, guid: 1ca18790552d04841b05b462b97f078f, type: 2}
+  - {fileID: 11400000, guid: 5a89942643b1cce4c816890a672991f9, type: 2}
 --- !u!1001 &925753672
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2088,6 +2091,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 532525179547995271, guid: b066cb568d356d747a189183167f34b0, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 4037732175584331165, guid: b066cb568d356d747a189183167f34b0, type: 3}
       propertyPath: m_Enabled
       value: 1

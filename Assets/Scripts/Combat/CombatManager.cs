@@ -39,6 +39,12 @@ public class CombatManager : MonoBehaviour
         turnNumber++;
         currentEnergy = maxEnergy;
 
+        foreach (Character character in playerParty)
+        {
+            if (character != null)
+                character.ClearBlock();
+        }
+
         SetState(CombatState.PlayerTurn);
 
         Debug.Log("Turn: " + turnNumber);
@@ -61,27 +67,75 @@ public class CombatManager : MonoBehaviour
         if (owner == null || owner.IsDead())
             return false;
 
-        if (card.Effect != CardEffect.DealDamage)
-            return false;
+        return GetCardTarget(card) != null;
+    }
 
-        return GetFirstAlive(enemyParty) != null;
+    private Character GetCardTarget(CardData card)
+    {
+        switch (card.Effect)
+        {
+            case CardEffect.DealDamage:
+                return GetFirstAlive(enemyParty);
+
+            case CardEffect.Heal:
+                foreach (Character character in playerParty)
+                {
+                    if (character != null &&
+                        !character.IsDead() &&
+                        character.CurrentHealth < character.MaxHealth)
+                    {
+                        return character;
+                    }
+                }
+
+                return null;
+
+            case CardEffect.Block:
+                if (card.Owner == CardOwner.Warrior)
+                    return GetCardOwner(card.Owner);
+
+                return GetFirstAlive(playerParty);
+
+            default:
+                return null;
+        }
     }
 
     public void PlayCard(CardData card)
     {
         if (!CanPlayCard(card))
+        return;
+
+    Character target = GetCardTarget(card);
+
+    if (target == null)
+        return;
+
+    switch (card.Effect)
+    {
+        case CardEffect.DealDamage:
+            target.TakeDamage(card.EffectValue);
+            break;
+
+        case CardEffect.Heal:
+            target.Heal(card.EffectValue);
+            break;
+
+        case CardEffect.Block:
+            target.AddBlock(card.EffectValue);
+            break;
+
+        default:
             return;
+    }
 
-        Character target = GetFirstAlive(enemyParty);
+    currentEnergy -= card.EnergyCost;
 
-        currentEnergy -= card.EnergyCost;
+    Debug.Log("Played card: " + card.CardName);
+    Debug.Log("Target: " + target.CharacterName);
+    Debug.Log("Energy: " + currentEnergy);
 
-        target.TakeDamage(card.EffectValue);
-
-        Debug.Log("Played card: " + card.CardName);
-        Debug.Log("Energy: " + currentEnergy);
-
-        CheckBattleEnd();
+    CheckBattleEnd();
     }
 
     private Character GetCardOwner(CardOwner owner)
