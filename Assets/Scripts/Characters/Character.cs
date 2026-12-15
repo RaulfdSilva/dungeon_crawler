@@ -60,6 +60,20 @@ public class Character : MonoBehaviour
         );
     }
 
+    public bool HasCard(CardData card)
+    {
+        if (card == null || Data.StartingCards == null)
+            return false;
+
+        foreach (CardData availableCard in Data.StartingCards)
+        {
+            if (availableCard == card)
+                return true;
+        }
+
+        return false;
+    }
+
     public bool HasEnoughEnergy(int amount)
     {
         return amount >= 0 &&

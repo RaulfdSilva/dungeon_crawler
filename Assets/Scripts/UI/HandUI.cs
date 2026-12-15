@@ -1,24 +1,81 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class HandUI : MonoBehaviour
 {
+    [Header("References")]
     [SerializeField] private CardUI cardPrefab;
     [SerializeField] private CombatManager combatManager;
 
-    [SerializeField] private CardData[] testCards;
+    private List<CardUI> displayedCards =
+        new List<CardUI>();
 
-    private void Start()
+    private void OnEnable()
     {
-        foreach (CardData card in testCards)
+        combatManager.OnCombatStateChanged += RefreshHand;
+
+        RefreshHand();
+    }
+
+    private void OnDisable()
+    {
+        combatManager.OnCombatStateChanged -= RefreshHand;
+    }
+
+    public void RefreshHand()
+    {
+        ClearHand();
+
+        if (combatManager.CurrentState != CombatState.PlayerTurn)
+            return;
+
+        Character activeCharacter =
+            combatManager.ActiveCharacter;
+
+        if (activeCharacter == null ||
+            activeCharacter.IsDead() ||
+            activeCharacter.IsEnemy)
         {
-            CreateCard(card);
+            return;
+        }
+
+        CardData[] cards =
+            activeCharacter.Data.StartingCards;
+
+        if (cards == null)
+            return;
+
+        foreach (CardData cardData in cards)
+        {
+            if (cardData != null)
+                CreateCard(cardData);
         }
     }
 
     public void CreateCard(CardData cardData)
     {
-        CardUI card = Instantiate(cardPrefab, transform);
+        CardUI card = Instantiate(
+            cardPrefab, transform
+        );
 
-        card.Initialize(cardData, combatManager);
+        card.Initialize(
+            cardData, combatManager
+        );
+
+        displayedCards.Add(card);
+    }
+
+    public void ClearHand()
+    {
+        foreach (CardUI card in displayedCards)
+        {
+            if (card != null)
+            {
+                card.gameObject.SetActive(false);
+                Destroy(card.gameObject);
+            }
+        }
+
+        displayedCards.Clear();
     }
 }

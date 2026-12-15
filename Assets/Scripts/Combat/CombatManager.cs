@@ -9,8 +9,6 @@ public class CombatManager : MonoBehaviour
     [SerializeField] private Character[] enemyParty;
 
     [Header("Player Characters")]
-    [SerializeField] private Character warrior;
-    [SerializeField] private Character cleric;
 
     [Header("Turn System")]
     [SerializeField] private TurnManager turnManager;
@@ -23,6 +21,8 @@ public class CombatManager : MonoBehaviour
     [SerializeField] private float enemyActionDelay = 1f;
 
     private CombatState currentState;
+
+    public event System.Action OnCombatStateChanged;
 
     public CombatState CurrentState => currentState;
 
@@ -165,7 +165,7 @@ public class CombatManager : MonoBehaviour
 
     // CARD VALIDATION
 
-    public bool CanPlayCard(CardData card)
+public bool CanPlayCard(CardData card)
     {
         if (card == null)
             return false;
@@ -175,12 +175,14 @@ public class CombatManager : MonoBehaviour
 
         Character active = ActiveCharacter;
 
-        if (active == null || active.IsDead())
+        if (active == null ||
+            active.IsDead() ||
+            active.IsEnemy)
+        {
             return false;
+        }
 
-        Character owner = GetCardOwner(card.Owner);
-
-        if (owner == null || owner != active)
+        if (!active.HasCard(card))
             return false;
 
         if (!active.HasEnoughEnergy(card.EnergyCost))
@@ -188,7 +190,6 @@ public class CombatManager : MonoBehaviour
 
         return GetCardTarget(card) != null;
     }
-
     // CARD EXECUTION
 
     public void PlayCard(CardData card)
@@ -267,21 +268,6 @@ public class CombatManager : MonoBehaviour
         }
     }
 
-    private Character GetCardOwner(CardOwner owner)
-    {
-        switch (owner)
-        {
-            case CardOwner.Warrior:
-                return warrior;
-
-            case CardOwner.Cleric:
-                return cleric;
-
-            default:
-                return null;
-        }
-    }
-
     // CHARACTER UTILITIES
 
     private Character GetFirstAlive(Character[] party)
@@ -321,5 +307,7 @@ public class CombatManager : MonoBehaviour
         Debug.Log(
             "Combat State: " + currentState
         );
+
+        OnCombatStateChanged?.Invoke();
     }
 }
