@@ -1,14 +1,13 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class CombatManager : MonoBehaviour
 {
     [Header("Parties")]
     [SerializeField] private Character[] playerParty;
     [SerializeField] private Character[] enemyParty;
-
-    [Header("Player Characters")]
 
     [Header("Turn System")]
     [SerializeField] private TurnManager turnManager;
@@ -19,6 +18,13 @@ public class CombatManager : MonoBehaviour
 
     [Min(0f)]
     [SerializeField] private float enemyActionDelay = 1f;
+
+    [Header("Target Selection")]
+    [SerializeField] private CardData selectedCard;
+
+    public CardData SelectedCard => selectedCard;
+
+    public bool IsSelectingTarget => selectedCard != null;
 
     private CombatState currentState;
 
@@ -43,6 +49,30 @@ public class CombatManager : MonoBehaviour
         turnManager.CurrentRound;
 
     public int TurnNumber => CurrentRound;
+
+    private void Update()
+    {
+        if (!IsSelectingTarget)
+            return;
+
+        bool pressedEscape =
+            Keyboard.current != null &&
+            Keyboard.current.escapeKey.wasPressedThisFrame;
+
+        bool pressedRightClick =
+            Mouse.current != null &&
+            Mouse.current.rightButton.wasPressedThisFrame;
+
+        if (pressedEscape || pressedRightClick)
+        {
+            CancelCardSelection();
+        }
+    }
+
+    public void CancelCardSelection()
+    {
+        selectedCard = null;
+    }
 
     private void Start()
     {
@@ -163,60 +193,155 @@ public class CombatManager : MonoBehaviour
     return aliveCharacters[randomIndex];
 }
 
-    // CARD VALIDATION
+// CARD VALIDATION
 
 public bool CanPlayCard(CardData card)
+{
+    if (card == null)
+        return false;
+
+    if (currentState != CombatState.PlayerTurn)
+        return false;
+
+    Character active = ActiveCharacter;
+
+    if (active == null ||
+        active.IsDead() ||
+        active.IsEnemy)
     {
-        if (card == null)
-            return false;
-
-        if (currentState != CombatState.PlayerTurn)
-            return false;
-
-        Character active = ActiveCharacter;
-
-        if (active == null ||
-            active.IsDead() ||
-            active.IsEnemy)
-        {
-            return false;
-        }
-
-        if (!active.HasCard(card))
-            return false;
-
-        if (!active.HasEnoughEnergy(card.EnergyCost))
-            return false;
-
-        return GetCardTarget(card) != null;
+        return false;
     }
-    // CARD EXECUTION
 
-    public void PlayCard(CardData card)
+    if (!active.HasCard(card))
+        return false;
+
+    if (!active.HasEnoughEnergy(card.EnergyCost))
+        return false;
+
+    return HasValidTarget(card);
+}
+
+// CARD SELECTION
+
+public void PlayCard(CardData card)
+{
+    if (selectedCard == card)
     {
-        if (!CanPlayCard(card))
-            return;
+        CancelCardSelection();
+        return;
+    }
 
+    if (!CanPlayCard(card))
+        return;
+
+    selectedCard = card;
+
+    Debug.Log(
+        "Selected card: " + selectedCard.CardName
+    );
+}
+
+// TARGET VALIDATION
+
+private bool HasValidTarget(CardData card)
+{
+    foreach (Character character in playerParty)
+    {
+        if (IsValidTarget(card, character))
+            return true;
+    }
+
+    foreach (Character character in enemyParty)
+    {
+        if (IsValidTarget(card, character))
+            return true;
+    }
+
+    return false;
+}
+
+public bool IsValidTarget(
+    CardData card,
+    Character target)
+{
+    if (card == null || target == null)
+        return false;
+
+    if (target.IsDead())
+        return false;
+
+    bool isAlly =
+        System.Array.IndexOf(playerParty, target) >= 0;
+
+    bool isEnemy =
+        System.Array.IndexOf(enemyParty, target) >= 0;
+
+    switch (card.Effect)
+    {
+        case CardEffect.DealDamage:
+
+            return isEnemy;
+
+        case CardEffect.Heal:
+
+            return isAlly &&
+                   target.CurrentHealth < target.MaxHealth;
+
+        case CardEffect.Block:
+
+            return isAlly;
+
+        default:
+
+            return false;
+    }
+}
+
+// TARGET SELECTION
+
+public void SelectTarget(Character target)
+{
+    if (selectedCard == null)
+        return;
+
+    if (!CanPlayCard(selectedCard))
+    {
+        CancelCardSelection();
+        return;
+    }
+
+    if (!IsValidTarget(selectedCard, target))
+        return;
+
+    ExecuteSelectedCard(target);
+}
+
+// CARD EXECUTION
+
+private void ExecuteSelectedCard(Character target)
+{
         Character active = ActiveCharacter;
-        Character target = GetCardTarget(card);
-
-        if (target == null)
-            return;
+        CardData card = selectedCard;
 
         if (!active.SpendEnergy(card.EnergyCost))
             return;
 
+        CancelCardSelection();
+
         switch (card.Effect)
         {
             case CardEffect.DealDamage:
+
                 target.TakeDamage(card.EffectValue);
                 break;
 
             case CardEffect.Heal:
+
                 target.Heal(card.EffectValue);
                 break;
 
             case CardEffect.Block:
+
                 target.AddBlock(card.EffectValue);
                 break;
         }
@@ -224,49 +349,13 @@ public bool CanPlayCard(CardData card)
         Debug.Log(
             active.CharacterName +
             " played " +
-            card.CardName
-        );
-
-        Debug.Log(
-            "Target: " + target.CharacterName
+            card.CardName +
+            " on " +
+            target.CharacterName
         );
 
         CheckBattleEnd();
-    }
-
-    // CARD TARGETING
-
-    private Character GetCardTarget(CardData card)
-    {
-        switch (card.Effect)
-        {
-            case CardEffect.DealDamage:
-                return GetFirstAlive(enemyParty);
-
-            case CardEffect.Heal:
-                foreach (Character character in playerParty)
-                {
-                    if (character != null &&
-                        !character.IsDead() &&
-                        character.CurrentHealth <
-                        character.MaxHealth)
-                    {
-                        return character;
-                    }
-                }
-
-                return null;
-
-            case CardEffect.Block:
-                if (card.Owner == CardOwner.Warrior)
-                    return ActiveCharacter;
-
-                return GetFirstAlive(playerParty);
-
-            default:
-                return null;
-        }
-    }
+}
 
     // CHARACTER UTILITIES
 
@@ -302,6 +391,8 @@ public bool CanPlayCard(CardData card)
 
     private void SetState(CombatState newState)
     {
+        CancelCardSelection();
+
         currentState = newState;
 
         Debug.Log(

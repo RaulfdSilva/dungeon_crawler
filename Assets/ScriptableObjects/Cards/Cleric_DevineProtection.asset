@@ -15,7 +15,7 @@ MonoBehaviour:
   cardName: Devine Protection
   description: Grant 8 Block.
   artwork: {fileID: 21300000, guid: 88d5b660b7b93dc45addeace14a2b0c0, type: 3}
-  owner: 0
+  owner: 1
   effect: 2
   energyCost: 2
   effectValue: 8
