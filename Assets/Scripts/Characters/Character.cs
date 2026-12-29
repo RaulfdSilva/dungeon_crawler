@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Character : MonoBehaviour
@@ -6,23 +7,62 @@ public class Character : MonoBehaviour
     [SerializeField] private CharacterData characterData;
 
     private int currentHealth;
-    private int currentBlock;
     private int currentEnergy;
+    private int persistentBlock;
+
+    private class TemporaryDefense
+    {
+        public Character Source;
+        public int Amount;
+    }
+
+    private readonly List<TemporaryDefense> temporaryDefenses =
+        new List<TemporaryDefense>();
+
+    // CHARACTER PROPERTIES
 
     public CharacterData Data => characterData;
 
-    public string CharacterName => characterData.CharacterName;
-    public int MaxHealth => characterData.MaxHealth;
-    public int MaxEnergy => characterData.MaxEnergy;
-    
+    public string CharacterName =>
+        characterData.CharacterName;
+
+    public int MaxHealth =>
+        characterData.MaxHealth;
+
+    public int MaxEnergy =>
+        characterData.MaxEnergy;
+
     public int InitiativeModifier =>
         characterData.InitiativeModifier;
 
-    public bool IsEnemy => characterData.IsEnemy;
+    public bool IsEnemy =>
+        characterData.IsEnemy;
 
     public int CurrentHealth => currentHealth;
-    public int CurrentBlock => currentBlock;
+
     public int CurrentEnergy => currentEnergy;
+
+    public int PersistentBlock => persistentBlock;
+
+    public int TemporaryBlock
+    {
+        get
+        {
+            int total = 0;
+
+            foreach (TemporaryDefense defense in temporaryDefenses)
+            {
+                total += defense.Amount;
+            }
+
+            return total;
+        }
+    }
+
+    public int CurrentBlock =>
+        TemporaryBlock + PersistentBlock;
+
+    // INITIALIZATION
 
     private void Awake()
     {
@@ -37,13 +77,15 @@ public class Character : MonoBehaviour
         }
 
         currentHealth = MaxHealth;
-        currentBlock = 0;
         currentEnergy = 0;
+
+        ClearBlock();
     }
+
+    // TURN SYSTEM
 
     public void StartTurn()
     {
-        ClearBlock();
         RestoreEnergy();
 
         Debug.Log(
@@ -51,27 +93,17 @@ public class Character : MonoBehaviour
         );
     }
 
+    // ENERGY SYSTEM
+
     public void RestoreEnergy()
     {
         currentEnergy = MaxEnergy;
 
         Debug.Log(
-            CharacterName + " Energy: " + currentEnergy
+            CharacterName +
+            " Energy: " +
+            currentEnergy
         );
-    }
-
-    public bool HasCard(CardData card)
-    {
-        if (card == null || Data.StartingCards == null)
-            return false;
-
-        foreach (CardData availableCard in Data.StartingCards)
-        {
-            if (availableCard == card)
-                return true;
-        }
-
-        return false;
     }
 
     public bool HasEnoughEnergy(int amount)
@@ -88,31 +120,92 @@ public class Character : MonoBehaviour
         currentEnergy -= amount;
 
         Debug.Log(
-            CharacterName + " Energy: " + currentEnergy
+            CharacterName +
+            " Energy: " +
+            currentEnergy
         );
 
         return true;
     }
+
+    // CARD VALIDATION
+
+    public bool HasCard(CardData card)
+    {
+        if (card == null || Data.StartingCards == null)
+            return false;
+
+        foreach (CardData availableCard in Data.StartingCards)
+        {
+            if (availableCard == card)
+                return true;
+        }
+
+        return false;
+    }
+
+    // DAMAGE SYSTEM
 
     public void TakeDamage(int damage)
     {
         if (damage <= 0 || IsDead())
             return;
 
-        int absorbedDamage = Mathf.Min(
-            currentBlock, damage
+        int originalDamage = damage;
+
+        // Primeiro consome as defesas temporárias.
+
+        for (int i = 0;
+             i < temporaryDefenses.Count && damage > 0;
+             i++)
+        {
+            TemporaryDefense defense =
+                temporaryDefenses[i];
+
+            int absorbed =
+                Mathf.Min(defense.Amount, damage);
+
+            defense.Amount -= absorbed;
+            damage -= absorbed;
+        }
+
+        temporaryDefenses.RemoveAll(
+            defense => defense.Amount <= 0
         );
 
-        currentBlock -= absorbedDamage;
-        damage -= absorbedDamage;
+        // Depois consome a defesa persistente.
+
+        int persistentAbsorbed =
+            Mathf.Min(persistentBlock, damage);
+
+        persistentBlock -= persistentAbsorbed;
+        damage -= persistentAbsorbed;
+
+        // Por último, desconta a vida.
+
+        int previousHealth = currentHealth;
 
         currentHealth = Mathf.Max(
-            0, currentHealth - damage
+            0,
+            currentHealth - damage
         );
 
-        Debug.Log(CharacterName + " HP: " + currentHealth);
-        Debug.Log(CharacterName + " Block: " + currentBlock);
+        Debug.Log(
+            CharacterName +
+            " | Incoming damage: " + originalDamage +
+            " | Absorbed: " + (originalDamage - damage) +
+            " | HP lost: " + (previousHealth - currentHealth)
+        );
+
+        Debug.Log(
+            CharacterName +
+            " | HP: " + currentHealth +
+            " | Block: " + TemporaryBlock +
+            " | Protection: " + persistentBlock
+        );
     }
+
+    // HEALING SYSTEM
 
     public void Heal(int amount)
     {
@@ -120,26 +213,75 @@ public class Character : MonoBehaviour
             return;
 
         currentHealth = Mathf.Min(
-            MaxHealth, currentHealth + amount
+            MaxHealth,
+            currentHealth + amount
         );
 
-        Debug.Log(CharacterName + " HP: " + currentHealth);
+        Debug.Log(
+            CharacterName +
+            " HP: " +
+            currentHealth
+        );
+    }
+
+    // DEFENSE SYSTEM
+
+    public void AddBlock(
+        int amount,
+        Character source,
+        DefenseType defenseType)
+    {
+        if (amount <= 0 || IsDead() || source == null)
+            return;
+
+        if (defenseType == DefenseType.Persistent)
+        {
+            persistentBlock += amount;
+        }
+        else
+        {
+            temporaryDefenses.Add(
+                new TemporaryDefense
+                {
+                    Source = source,
+                    Amount = amount
+                }
+            );
+        }
+
+        Debug.Log(
+            CharacterName +
+            " | Temporary Block: " + TemporaryBlock +
+            " | Persistent Block: " + persistentBlock
+        );
     }
 
     public void AddBlock(int amount)
     {
-        if (amount <= 0 || IsDead())
-            return;
+        AddBlock(
+            amount,
+            this,
+            DefenseType.Temporary
+        );
+    }
 
-        currentBlock += amount;
-
-        Debug.Log(CharacterName + " Block: " + currentBlock);
+    public void ExpireTemporaryBlock(Character source)
+    {
+        temporaryDefenses.RemoveAll(
+            defense =>
+                defense.Source == source ||
+                defense.Source == null ||
+                defense.Source.IsDead()
+        );
     }
 
     public void ClearBlock()
     {
-        currentBlock = 0;
+        temporaryDefenses.Clear();
+        persistentBlock = 0;
     }
+
+    // DEATH
 
     public bool IsDead()
     {

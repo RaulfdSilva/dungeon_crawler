@@ -19,3 +19,4 @@ MonoBehaviour:
   effect: 2
   energyCost: 1
   effectValue: 5
+  defenseType: 1

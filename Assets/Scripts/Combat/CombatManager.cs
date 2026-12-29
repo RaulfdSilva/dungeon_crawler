@@ -50,6 +50,40 @@ public class CombatManager : MonoBehaviour
 
     public int TurnNumber => CurrentRound;
 
+    // DEFENSE DURATION
+    private void ClearAllDefenses()
+    {
+        foreach (Character character in playerParty)
+        {
+            if (character != null)
+                character.ClearBlock();
+        }
+
+        foreach (Character character in enemyParty)
+        {
+            if (character != null)
+                character.ClearBlock();
+        }
+    }
+    private void ExpireTemporaryDefenses(Character source)
+    {
+        foreach (Character character in playerParty)
+        {
+            if (character != null)
+            {
+                character.ExpireTemporaryBlock(source);
+            }
+        }
+
+        foreach (Character character in enemyParty)
+        {
+            if (character != null)
+            {
+                character.ExpireTemporaryBlock(source);
+            }
+        }
+    }
+
     private void Update()
     {
         if (!IsSelectingTarget)
@@ -104,6 +138,8 @@ public class CombatManager : MonoBehaviour
                 yield break;
 
             Character character = ActiveCharacter;
+
+            ExpireTemporaryDefenses(character);
 
             character.StartTurn();
 
@@ -340,10 +376,15 @@ private void ExecuteSelectedCard(Character target)
                 target.Heal(card.EffectValue);
                 break;
 
-            case CardEffect.Block:
+           case CardEffect.Block:
 
-                target.AddBlock(card.EffectValue);
-                break;
+                target.AddBlock(
+                    card.EffectValue,
+                    active,
+                    card.Defense
+                );
+
+            break;
         }
 
         Debug.Log(
@@ -394,6 +435,12 @@ private void ExecuteSelectedCard(Character target)
         CancelCardSelection();
 
         currentState = newState;
+
+        if (currentState == CombatState.Victory ||
+            currentState == CombatState.Defeat)
+        {
+            ClearAllDefenses();
+        }
 
         Debug.Log(
             "Combat State: " + currentState
